@@ -11,7 +11,9 @@ import { test, expect, type Page } from '@playwright/test';
 // These checks hold both halves: where the screen is tall enough, the section and the footer fill
 // the last screen; everywhere, resting on the slide shows the whole section, the widget clear of
 // the logo, inside the content column and at least 480px tall. They check layout only and do not
-// wait for Buildout's iframe, which is third-party.
+// wait for the embed's content, which is third-party. On 2026-12-08 the slide's embed moved from
+// Buildout's widget (a #buildout target the page filled) to an iframe of ERP's own
+// properties.erpfunds.com/embed set in Prismic, so the widget measured is that iframe.
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -43,7 +45,7 @@ function measure(page: Page) {
 		return {
 			section: box(section),
 			heading: box(section?.querySelector('h3') ?? null),
-			target: box(document.getElementById('buildout')),
+			target: box(section?.querySelector('iframe') ?? null),
 			footer: footer.getBoundingClientRect(),
 			logo: box(logo)!,
 			footerOverflow: deepest - footer.getBoundingClientRect().bottom
