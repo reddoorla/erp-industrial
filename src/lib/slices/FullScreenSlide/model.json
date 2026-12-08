@@ -132,6 +132,13 @@
 						"placeholder": ""
 					}
 				},
+				"external_embed_next": {
+					"type": "Text",
+					"config": {
+						"label": "external embed (staging only)",
+						"placeholder": "Staging renders this when filled; production ignores it"
+					}
+				},
 				"doesStack": {
 					"type": "Boolean",
 					"config": {
