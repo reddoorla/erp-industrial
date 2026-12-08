@@ -529,3 +529,22 @@ The mutations named before the code both turned a test red: dropping `+ url.sear
 **Belief corrected on contact.** #107 also said the hook "answers a `__data.json` request for a legacy path with an HTML redirect". It does not. Kit 3's `respond.js` turns any 30x `Response` a `handle` hook returns for a data request into its JSON redirect ("Edge case: If user does `return Response(30x)` in handle hook while processing a data request…"). Measured: `/industrial-portfolio/__data.json?utm_source=x&x-sveltekit-invalidated=01` answers `200 application/json` with `{"type":"redirect","status":301,"location":"/portfolio?utm_source=x"}`. On a data request kit deletes its own `x-sveltekit-invalidated` and trailing-slash parameters from `event.url` before the hook runs, and it answers any other `x-sveltekit-*` parameter with a 400 before the hook. So only the visitor's query is passed on. One side effect of that deletion: kit re-serialises the query, so on a data request `b%20c~` comes back as `b+c%7E`. It decodes to the same values, and page requests pass the query through byte for byte. That half of the issue needed no code, only the comment saying why. The hook comment that still said "Old URLs Google still serves" is corrected in the same change.
 
 Usage: not readable
+
+## 2026-12-08 — `/buildout-map` 301s to properties.erpfunds.com, and the Buildout script is gone (`claude/buildout-map-redirect` → `main`)
+
+ERP replaced Buildout with its own property site, https://properties.erpfunds.com, and the homepage already frames its `/embed`. The operator had `/buildout-map`, Buildout's plugin page, made a 301 to the new site now rather than in the low-traffic week Brennan Berry suggested, because the operator is away that week. `/buildoutmap`, the spelling in Michele's 12-08 email, 404ed and goes there too.
+
+The redirect is two more entries in `$lib/legacy-redirects`, served by the `handle` hook, not a `_redirects` file. A `_redirects` was tried first and abandoned twice over. adapter-netlify 7 refuses one in `static/` ("The _redirects file should be placed in the project root"). From the root it does land in `build/`, but that module's own comment records that Netlify evaluates the render function's `/*` path before redirect rules, so a rule for a path that is not a static file would never be read. That comment's claim was taken on trust here, not re-measured. `legacyRedirect` now ignores one trailing slash, so `/buildout-map/` is covered even if Netlify hands the function the slashed path. `vite preview` 308s the slashed path to the bare one first, then 301s it.
+
+Measured on `vite preview` of the production build:
+
+- `/buildout-map`, `/buildoutmap` and `/BuildOut-Map` each 301 to `https://properties.erpfunds.com/`.
+- `/buildout-map?utm_source=x` 301s to `https://properties.erpfunds.com/?utm_source=x`.
+- `/buildout-map/__data.json?x-sveltekit-invalidated=01` answers `{"type":"redirect","status":301,"location":"https://properties.erpfunds.com/"}`. That is the path a client-side click takes from the portfolio page's buttons.
+- `/about` and `/portfolio` stay 200.
+
+The `buildout.com/api.js` script and its `dns-prefetch` came out of `app.html`, with `$lib/buildout` and the homepage's `withBuildOut` call. Nothing used them any more. Every page in the sitemap was fetched from production, and none rendered a `#buildout` target. The one Prismic document naming Buildout is the portfolio page, and only through links. The homepage's embed slice frames `properties.erpfunds.com/embed`, not Buildout. Built output names `buildout.com` nowhere.
+
+**Left as they are.** Four "Availabilities" buttons on the Prismic `portfolio` page link to `/buildout-map`. The 301 covers them, and changing the content is the operator's call. `tests/smoke/portfolio-map.spec.ts` measured `#buildout`, which the homepage stopped rendering when its embed moved to properties.erpfunds.com in Prismic.
+
+**Belief corrected on contact.** This entry's first draft said that spec "is not in CI". It is: CI's smoke step failed this PR's first push on all three "resting on the portfolio slide" tests, with `Cannot read properties of null (reading 'top')`. The cause was the Prismic content change, not this diff. `main`'s last CI ran at 4:59pm PT on 12-07, before the swap, so `main` would have gone red the same way on its next run. The spec now measures the slide's iframe, whatever it frames. The `.buildout-embed` class and its `#buildout` CSS in `EmbedSlide` and `app.css` are names only and were not renamed.
