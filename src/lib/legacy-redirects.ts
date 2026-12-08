@@ -24,12 +24,22 @@ export const LEGACY_PATHS: Record<string, string> = {
 	// prerendered, so its twin 404ed.
 	'/contact.html': '/contact',
 	// The contact form's thank-you button linked here until 2026-11-10; it was never a page.
-	'/industrial-portfolio': '/portfolio'
+	'/industrial-portfolio': '/portfolio',
+	// Buildout's listings page. ERP replaced Buildout with its own property site, and the
+	// operator had this page 301 there on 2026-12-08. Search Console showed it outside the sitemap
+	// and the nav with 19 impressions, and four "Availabilities" buttons on the Prismic portfolio
+	// page still link to it. /buildoutmap is the spelling in ERP's 2026-12-08 email; it 404ed.
+	'/buildout-map': 'https://properties.erpfunds.com/',
+	'/buildoutmap': 'https://properties.erpfunds.com/'
 };
 
-/** Where an old URL's path goes, or null for a path the old site never had. */
+/**
+ * Where an old URL's path goes, or null for a path the old site never had. One trailing slash is
+ * ignored, so `/buildout-map/` goes where `/buildout-map` does.
+ */
 export function legacyRedirect(pathname: string): string | null {
-	return LEGACY_PATHS[pathname.toLowerCase()] ?? null;
+	const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+	return LEGACY_PATHS[path.toLowerCase()] ?? null;
 }
 
 /**
