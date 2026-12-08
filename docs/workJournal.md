@@ -548,3 +548,13 @@ The `buildout.com/api.js` script and its `dns-prefetch` came out of `app.html`, 
 **Left as they are.** Four "Availabilities" buttons on the Prismic `portfolio` page link to `/buildout-map`. The 301 covers them, and changing the content is the operator's call. `tests/smoke/portfolio-map.spec.ts` measured `#buildout`, which the homepage stopped rendering when its embed moved to properties.erpfunds.com in Prismic.
 
 **Belief corrected on contact.** This entry's first draft said that spec "is not in CI". It is: CI's smoke step failed this PR's first push on all three "resting on the portfolio slide" tests, with `Cannot read properties of null (reading 'top')`. The cause was the Prismic content change, not this diff. `main`'s last CI ran at 4:59pm PT on 12-07, before the swap, so `main` would have gone red the same way on its next run. The spec now measures the slide's iframe, whatever it frames. The `.buildout-embed` class and its `#buildout` CSS in `EmbedSlide` and `app.css` are names only and were not renamed.
+
+## 2026-12-08 — Production goes back to Buildout's `/buildout-map`; the 301 waits on `staging` (`claude/revert-buildout-map-prod` → `main`)
+
+> Partly reverses the entry above, "`/buildout-map` 301s to properties.erpfunds.com, and the Buildout script is gone".
+
+#124 went live at 10:56am PT. The operator then asked for it to sit on `staging`, where https://staging--erp-industrial.netlify.app shows it, and for production to go back. So this reverts #124's site changes on `main`: the `/buildout-map` page, `$lib/buildout`, the `buildout.com/api.js` script and its `dns-prefetch`, the homepage's `withBuildOut` call, and the two `LEGACY_PATHS` entries and their tests. `legacyRedirect`'s trailing-slash tolerance goes with them.
+
+Two things from #124 stay on `main`, because they are not the change itself. `tests/smoke/portfolio-map.spec.ts` keeps measuring the embed slide's iframe. The homepage frames `properties.erpfunds.com/embed` from Prismic content whatever the code does, so the old `#buildout` measure fails on `main` either way. This journal's entries stay too: history is not edited.
+
+`staging` was first brought level with `main` (#126), so it holds #124. Then it takes a revert of this revert. Without that, the promotion PR from `staging` would carry this revert into `main` and drop the 301 without anyone seeing it, because git counts #124 as already merged on both sides.
