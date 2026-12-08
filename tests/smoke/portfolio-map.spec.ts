@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// The homepage ends with the "Our Portfolio" slide, whose Buildout map is the last thing a visitor
+// The homepage ends with the "Our Portfolio" slide, whose property map is the last thing a visitor
 // scrolls to. On 2026-11-09 the client reported it missing at the bottom of the page: on md+ the
 // footer band scrolled the top of a full-height slide away, taking the heading with it, and the
 // nav's logo and links sat over the listings and the map (#101). The same day the operator found
