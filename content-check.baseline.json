@@ -101,6 +101,9 @@
 			"seo\tPage not found": 1,
 			"seo\tSomething went wrong": 1
 		},
+		"src/routes/buildout-map/+page.svelte": {
+			"seo\tERP Properties": 1
+		},
 		"src/routes/contact/+page.server.ts": {
 			"heading\tContact — ERP Industrials": 1
 		},
