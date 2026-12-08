@@ -37,8 +37,9 @@ describe('legacyRedirect', () => {
 			'/contact',
 			'/index.html'
 		];
-		for (const path of [...own, ...Object.values(LEGACY_PATHS)])
-			expect(legacyRedirect(path), path).toBeNull();
+		// Only this site's own targets: an absolute URL to another host cannot loop back here.
+		const targets = Object.values(LEGACY_PATHS).filter((target) => target.startsWith('/'));
+		for (const path of [...own, ...targets]) expect(legacyRedirect(path), path).toBeNull();
 	});
 });
 

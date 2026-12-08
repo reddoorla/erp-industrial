@@ -10,7 +10,7 @@
 // path before redirect rules, so a [[redirects]] rule for a path that is not a
 // static file would never be read. The hook sees exactly those requests.
 
-/** Exact old paths, lowercased, to where they go. */
+/** Exact old paths, lowercased, to where they go: a path on this site, or an absolute URL. */
 export const LEGACY_PATHS: Record<string, string> = {
 	// The Office page carries the Fasken Center (its "Fasken Center" slide).
 	'/fasken-center.html': '/office',
