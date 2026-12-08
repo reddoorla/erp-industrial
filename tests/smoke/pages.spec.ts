@@ -10,7 +10,12 @@ const ALLOWED_CONSOLE_PATTERNS: RegExp[] = [
 	// cloud IPs due to bot detection.
 	/vimeo/i,
 	// Turnstile (Cloudflare) telemetry occasionally surfaces in console.
-	/turnstile|challenges\.cloudflare/i
+	/turnstile|challenges\.cloudflare/i,
+	// The home embed slide frames properties.erpfunds.com, whose CSP is
+	// `frame-ancestors 'self' https://erpfunds.com https://*.erpfunds.com`. It frames
+	// on www.erpfunds.com, but any other origin (CI's localhost, netlify.app previews)
+	// is refused. ERP owns that header, so the message is not actionable here.
+	/^Framing 'https:\/\/properties\.erpfunds\.com\/[^']*' violates the following Content Security Policy directive: "frame-ancestors /
 ];
 
 function attachConsoleWatcher(page: Page, extraAllowed: RegExp[] = []) {
