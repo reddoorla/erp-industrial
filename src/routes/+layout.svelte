@@ -18,7 +18,7 @@
 
 	// Last-resort <meta name="description"> so every page ships a non-empty description even
 	// when its Prismic doc leaves meta_description empty (or the route has no Prismic doc, e.g.
-	// /contact and /buildout-map). Copy is derived from the site's own homepage/about wording —
+	// /contact). Copy is derived from the site's own homepage/about wording —
 	// no invented facts or claims. A doc's real meta_description always wins over this.
 	const DEFAULT_DESCRIPTION =
 		'ERP Industrials is a commercial real estate investment firm in the Permian Basin, with office and industrial assets across Midland and Odessa, Texas.';

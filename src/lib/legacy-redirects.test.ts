@@ -11,14 +11,35 @@ describe('legacyRedirect', () => {
 		expect(legacyRedirect('/industrial-portfolio')).toBe('/portfolio');
 	});
 
+	it("sends Buildout's old listings page, and the spelling ERP's email used, to ERP's property site", () => {
+		expect(legacyRedirect('/buildout-map')).toBe('https://properties.erpfunds.com/');
+		expect(legacyRedirect('/buildoutmap')).toBe('https://properties.erpfunds.com/');
+	});
+
+	it('matches a path with or without one trailing slash', () => {
+		expect(legacyRedirect('/buildout-map/')).toBe('https://properties.erpfunds.com/');
+		expect(legacyRedirect('/industrial-portfolio/')).toBe('/portfolio');
+	});
+
 	it('matches whatever case the link was typed in', () => {
 		expect(legacyRedirect('/Fasken-Center.html')).toBe('/office');
 	});
 
 	it('leaves every path of this site alone, its targets included, so nothing loops', () => {
-		const own = ['/', '/about', '/office', '/portfolio', '/investors', '/contact', '/index.html'];
-		for (const path of [...own, ...Object.values(LEGACY_PATHS)])
-			expect(legacyRedirect(path), path).toBeNull();
+		const own = [
+			'/',
+			'//',
+			'/about',
+			'/about/',
+			'/office',
+			'/portfolio',
+			'/investors',
+			'/contact',
+			'/index.html'
+		];
+		// Only this site's own targets: an absolute URL to another host cannot loop back here.
+		const targets = Object.values(LEGACY_PATHS).filter((target) => target.startsWith('/'));
+		for (const path of [...own, ...targets]) expect(legacyRedirect(path), path).toBeNull();
 	});
 });
 
@@ -28,6 +49,11 @@ describe('legacyLocation', () => {
 			'https://www.erpfunds.com/industrial-properties.html?utm_source=midlandpolo&utm_medium=sponsor'
 		);
 		expect(legacyLocation(url)).toBe('/?utm_source=midlandpolo&utm_medium=sponsor');
+	});
+
+	it('keeps the query on a redirect to another site', () => {
+		const url = new URL('https://www.erpfunds.com/buildout-map?utm_source=newsletter');
+		expect(legacyLocation(url)).toBe('https://properties.erpfunds.com/?utm_source=newsletter');
 	});
 
 	it('adds no stray "?" when there is no query', () => {
