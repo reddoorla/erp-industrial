@@ -4,6 +4,11 @@
 	import type { FullScreenSlideSliceEmbed } from '../../../../../prismicio-types';
 
 	let { slice }: { slice: FullScreenSlideSliceEmbed } = $props();
+
+	// `external_embed_next` is the staging-only embed (the properties.erpfunds.com iframe) while
+	// production, which never reads it, keeps `external_embed` (the Buildout <div>). Once this
+	// branch is promoted, fold the two back into one field.
+	let embed = $derived(slice.primary.external_embed_next || slice.primary.external_embed);
 </script>
 
 <!-- Laid out as the "Build Out Map" frame in the ERP Website Design file: the heading centred
@@ -22,7 +27,7 @@
 	>
 		{#key page.url.pathname}
 			<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-			{@html slice.primary.external_embed}
+			{@html embed}
 		{/key}
 	</ContentWidth>
 </div>
