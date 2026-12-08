@@ -411,6 +411,16 @@ export interface FullScreenSlideSliceEmbedPrimary {
 	external_embed: prismic.KeyTextField;
 	
 	/**
+	 * external embed (staging only) field in *FullScreenSlide → custom embed → Primary*
+	 *
+	 * - **Field Type**: Text
+	 * - **Placeholder**: Staging renders this when filled; production ignores it
+	 * - **API ID Path**: full_screen_slide.embed.primary.external_embed_next
+	 * - **Documentation**: https://prismic.io/docs/fields/text
+	 */
+	external_embed_next: prismic.KeyTextField;
+	
+	/**
 	 * stacks? field in *FullScreenSlide → custom embed → Primary*
 	 *
 	 * - **Field Type**: Boolean

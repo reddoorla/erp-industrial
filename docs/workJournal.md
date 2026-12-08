@@ -558,3 +558,11 @@ The `buildout.com/api.js` script and its `dns-prefetch` came out of `app.html`, 
 Two things from #124 stay on `main`, because they are not the change itself. `tests/smoke/portfolio-map.spec.ts` keeps measuring the embed slide's iframe. The homepage frames `properties.erpfunds.com/embed` from Prismic content whatever the code does, so the old `#buildout` measure fails on `main` either way. This journal's entries stay too: history is not edited.
 
 `staging` was first brought level with `main` (#126), so it holds #124. Then it takes a revert of this revert. Without that, the promotion PR from `staging` would carry this revert into `main` and drop the 301 without anyone seeing it, because git counts #124 as already merged on both sides.
+
+## 2026-12-08 — The embed slide gets a staging-only field, `external_embed_next` (`claude/embed-next-field` → `main`)
+
+Production's home was framing `properties.erpfunds.com/embed` since someone published home version `axhFqhIAACoAPp2j` on 12-08, which changed one field, `external_embed`, from the Buildout `<div id="buildout">` to the iframe. Both sites read the same published Prismic content, so a content revert alone would also take the iframe off staging, and staging has no Buildout script to fill a `<div>`. The operator asked for production back on Buildout while staging keeps the new embed, and suggested the split live in Prismic.
+
+So the `embed` variation gets a second Text field, `external_embed_next`. This PR only adds it to the model (the `prismic-models` workflow pushes it on merge); `main`'s code never reads it. Next, the home slice's new field takes the iframe HTML, `staging` renders `external_embed_next || external_embed`, and only then does `external_embed` go back to the Buildout `<div>`. When the operator promotes `staging` to `main`, production picks up the staging behaviour with no content edit. A follow-up issue folds the two fields back into one after that.
+
+A code-only split (staging hard-coding the iframe) was the alternative. It was not taken: it would move content into code, and the promotion would then carry a hard-coded embed to production.
