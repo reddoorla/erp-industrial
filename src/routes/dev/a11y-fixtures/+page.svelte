@@ -4,12 +4,15 @@
 		name="description"
 		content="Reddoor accessibility fixtures — semantic landmarks, heading hierarchy, and a stable target for @lhci/cli and Playwright + axe-core coverage. Not linked from the public site."
 	/>
-	<!-- Internal CI audit target (lighthouse/playwright-a11y configs hardcode this URL), so it must
-	     stay reachable in prod — but keep it out of search indexes. robots.txt also disallows /dev/. -->
+	<!-- Internal CI audit target: lighthouse/playwright-a11y configs hardcode this URL, so do not
+	     move it. The /dev layout guard 404s it on a deployed site; noindex stays as a second
+	     line. robots.txt also disallows /dev/. -->
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<main>
+<!-- The body is black (app.html) and the page text inherits black, so the fixtures
+     set their own light text: before this, every line here was black on black. -->
+<main class="text-white">
 	<header>
 		<h1>Accessibility fixtures</h1>
 		<p>
@@ -30,7 +33,8 @@
 	<section aria-labelledby="links-heading">
 		<h2 id="links-heading">Links</h2>
 		<p>
-			<a href="/">Back to home</a> — relative link with descriptive visible text, so no
+			<a href="/" class="underline">Back to home</a> — relative link with descriptive visible text,
+			so no
 			<code>aria-label</code> override is needed.
 		</p>
 	</section>
