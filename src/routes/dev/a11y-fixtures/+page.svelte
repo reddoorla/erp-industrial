@@ -4,8 +4,9 @@
 		name="description"
 		content="Reddoor accessibility fixtures — semantic landmarks, heading hierarchy, and a stable target for @lhci/cli and Playwright + axe-core coverage. Not linked from the public site."
 	/>
-	<!-- Internal CI audit target. The /dev layout guard 404s it on a deployed site; noindex
-	     stays as a second line. robots.txt also disallows /dev/. -->
+	<!-- Internal CI audit target: lighthouse/playwright-a11y configs hardcode this URL, so do not
+	     move it. The /dev layout guard 404s it on a deployed site; noindex stays as a second
+	     line. robots.txt also disallows /dev/. -->
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
@@ -32,7 +33,8 @@
 	<section aria-labelledby="links-heading">
 		<h2 id="links-heading">Links</h2>
 		<p>
-			<a href="/">Back to home</a> — relative link with descriptive visible text, so no
+			<a href="/" class="underline">Back to home</a> — relative link with descriptive visible text,
+			so no
 			<code>aria-label</code> override is needed.
 		</p>
 	</section>
