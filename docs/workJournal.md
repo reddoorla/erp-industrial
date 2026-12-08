@@ -586,3 +586,11 @@ Each publish rebuilt production by itself, through a Prismic build hook (the dep
 Measured with curl at 11:43am PT. On production, `/` holds `<div id="buildout" …>` and `buildout.com/api.js`, and has no `<iframe>` tag. `properties.erpfunds.com/embed` still appears once there, inside SvelteKit's hydration data (`external_embed_next:"…"`), never rendered; production's code does not read that field. Production `/buildout-map` answers 200. On staging, `/` renders `<iframe src="https://properties.erpfunds.com/embed"` and names `buildout.com` nowhere, and `/buildout-map` 301s to `https://properties.erpfunds.com/`.
 
 **Belief corrected on contact.** The hand-off assumed staging "keeps the properties.erpfunds.com embed" as something a visitor sees. It keeps the markup, but properties.erpfunds.com answers with `frame-ancestors 'self' https://erpfunds.com https://*.erpfunds.com`, so a browser on staging--erp-industrial.netlify.app shows a refused frame. Only erpfunds.com hosts can display it (see the #129 entry). The fold-back of the two fields after the promotion is #132.
+
+## 2026-12-08 — The a11y fixture page was black text on a black body (P1-141)
+
+The weekly fleet a11y scan of Mon 12-07 (reddoor-maintenance run 47876525739) failed this site for the first time, with `contrast-equal` on `/dev/a11y-fixtures`: 10 nodes, every paragraph, heading, `code` and the link, measured `#000000 on #000000`. It was real. `app.html` paints the body black and the fixture set no text colour, so the page rendered as a black screen. axe has always measured that at 1:1 and filed it under `incomplete`, which passed. reddoorla/reddoor-maintenance#2334 (merged 12-03) confirms 1:1 nodes by pixels and fails them, and this was its first weekly run.
+
+The fixture's `<main>` is now `text-white`. Only the fixture changed. The `/dev` guard 404s it on a deployed site, so no visitor ever saw it.
+
+**Belief corrected on contact.** The fixture's own head comment said the page "must stay reachable in prod". The `/dev` layout guard has 404'd it on every deployed build since it landed, so that comment now says so. The same audit, `reddoor-maint audit <checkout> --only a11y` from maintenance source, failed before the change and passes after it. Real pages checked by screenshot: `/` and `/contact`, with text typed into the form, read fine.
