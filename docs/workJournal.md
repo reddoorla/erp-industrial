@@ -594,3 +594,7 @@ The weekly fleet a11y scan of Mon 12-07 (reddoor-maintenance run 47876525739) fa
 The fixture's `<main>` is now `text-white`. Only the fixture changed. Since the `/dev` guard landed (2026-09-15) it 404s on a deployed site; before that it was public but unlinked, from 2026-06-03, as a black screen.
 
 **Belief corrected on contact.** The fixture's own head comment said the page "must stay reachable in prod". Since the `/dev` layout guard landed (2026-09-15) it has 404'd on every deployed build, so that comment now says so, and keeps its warning that CI configs hardcode the URL. The same audit, `reddoor-maint audit <checkout> --only a11y` from maintenance source, failed before the change and passes after it. Real pages checked by screenshot: `/` and `/contact`, with text typed into the form, read fine.
+
+## 2026-12-09 — #136's fixture fix reaches `main` by cherry-pick, not a promotion (P1-141)
+
+`staging` still holds the `/buildout-map` 301 and the `external_embed_next` render, which stay off production until the January launch (P1-142), so promoting `staging` would have shipped both. Only #136 (`056e7b8`) was cherry-picked onto a branch cut from `main` at `ba3cf5c`. It applied cleanly: its fixture diff is byte-identical to `staging`'s, because `main` and `staging` held the same `src/routes/dev/a11y-fixtures/+page.svelte` before it, and the file depends on nothing else on `staging` (`main`'s `app.html` paints the same black body). The next weekly scan clones `main`, so this is what clears the 12-07 finding.
