@@ -30,8 +30,8 @@
 	});
 
 	// A native modal: showModal() moves focus to the close button and makes the page behind it
-	// inert. Focus is given back by hand because close() does not fall back to anything when what had
-	// it cannot take it.
+	// inert. close() gives the focus back itself while the dialog is still in the page; it is given
+	// back by hand too in case it does not, and because close() falls back to nothing.
 	$effect(() => {
 		const el = dialog;
 		if (!open || !el) return;

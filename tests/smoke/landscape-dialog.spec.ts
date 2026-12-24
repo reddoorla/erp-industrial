@@ -66,6 +66,13 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 		const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
 		await page.touchscreen.tap(x, y);
 		await page.waitForTimeout(200);
+		// "Open menu" is just above; a second tap a little high must not find it either.
+		expect(
+			await page.evaluate(
+				([x, y]) => !!document.elementFromPoint(x, y)?.closest('button'),
+				[x, box.y - 24]
+			)
+		).toBe(false);
 		await page.touchscreen.tap(x, y);
 		await expect(dialog(page)).toHaveCount(0);
 		await expect(page.locator('html')).not.toHaveAttribute('data-tap-fell-through');
@@ -167,8 +174,8 @@ test('the keyboard reaches the close control, and Enter closes the dialog', asyn
 	await expect(dialog(page)).toHaveCount(0);
 });
 
-// Both motion settings: with no fade the dialog leaves the page before its teardown runs, which
-// lost the focus once.
+// Both motion settings: before the tap layer, a dialog with no fade left the page before its teardown
+// ran, which lost the focus once.
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 	test(`Escape closes it for the visit, and focus goes back to the field being filled (motion: ${reducedMotion})`, async ({
 		page
