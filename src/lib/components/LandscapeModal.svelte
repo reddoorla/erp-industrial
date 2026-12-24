@@ -49,9 +49,12 @@
 		return () => {
 			document.removeEventListener('keydown', stop, true);
 			el.close();
-			// What had focus may have left the page meanwhile (a navigation, a sent form).
-			const target = returnTo?.isConnected ? returnTo : document.querySelector('main');
-			target?.focus({ preventScroll: true });
+			// What had focus may have left the page meanwhile (a navigation, a sent form), or be hidden
+			// at this width (the footer's phone links); then it does not take the focus.
+			returnTo?.focus({ preventScroll: true });
+			if (document.activeElement !== returnTo) {
+				document.querySelector('main')?.focus({ preventScroll: true });
+			}
 		};
 	});
 
@@ -63,8 +66,16 @@
 			// As above.
 		}
 	}
+
+	const holdLayer = (_: Element) => ({ duration: 400 });
 </script>
 
+{#if open}
+	<!-- Takes the second tap of a double tap, which would land on the page: Svelte makes the dialog
+	     inert while it fades, and reduced motion has no fade. The empty span keeps this up for 400ms
+	     (on the layer itself, the transition would make that inert too). -->
+	<div class="fixed inset-0 z-50"><span out:holdLayer></span></div>
+{/if}
 {#if open}
 	<!-- `cancel` is Escape, and Android's back gesture. -->
 	<dialog

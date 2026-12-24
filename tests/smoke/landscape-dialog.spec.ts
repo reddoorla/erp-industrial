@@ -49,6 +49,47 @@ test('a double tap on the close control does not open the menu', async ({ page }
 	await expect(page.getByRole('button', { name: 'Close menu' })).toHaveCount(0);
 });
 
+// The second tap of a double tap lands while the dialog is closing, and must not reach the page: at
+// some scroll position the "Contact" link is under the button. With reduced motion there is no fade.
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+	test(`a double tap on the close control does not reach the page (motion: ${reducedMotion})`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ reducedMotion });
+		await open(page);
+		await page.evaluate(() => {
+			document.querySelector('main')!.addEventListener('click', () => {
+				document.documentElement.dataset.tapFellThrough = '';
+			});
+		});
+		const box = (await close(page).boundingBox())!;
+		const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+		await page.touchscreen.tap(x, y);
+		await page.touchscreen.tap(x, y);
+		await expect(dialog(page)).toHaveCount(0);
+		await expect(page.locator('html')).not.toHaveAttribute('data-tap-fell-through');
+
+		// The page takes taps again once the dialog is gone; also proves the listener works.
+		await page.waitForTimeout(600);
+		await page.touchscreen.tap(x, y);
+		await expect(page.locator('html')).toHaveAttribute('data-tap-fell-through');
+	});
+}
+
+// As the footer's phone links are, from 768px up.
+test('focus goes to the page when what had it is hidden sideways', async ({ page }) => {
+	await page.setViewportSize(PORTRAIT);
+	await open(page);
+	const field = page.locator('form#contact input:visible').first();
+	await field.focus();
+	await page.setViewportSize(LANDSCAPE);
+	await expect(close(page)).toBeFocused();
+	await field.evaluate((el) => (el.style.display = 'none'));
+	await close(page).tap();
+	await expect(dialog(page)).toHaveCount(0);
+	await expect(page.locator('main')).toBeFocused();
+});
+
 test('focus goes to the page when what had it is gone', async ({ page }) => {
 	await page.setViewportSize(PORTRAIT);
 	await open(page);

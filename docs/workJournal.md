@@ -616,3 +616,15 @@ Measured on production builds of `staging` and this branch: `/` and `/contact` a
 This rides the January promotion (P1-142), whose runbook is `briefs/2026-12-24-review-workers/erp-january-promotion.md` in reddoorla/reddoor-workspace.
 
 Usage: see ledger, session_013FT5PCAeZpqf4B9eVxKgws.
+
+## 2026-12-24 — a double tap on the landscape dialog's Close no longer reaches the page (this PR, into `staging`)
+
+29 Navy's review of the same dialog (reddoorla/29-navy#161) found faults this one might share, so it was measured on the staging site at 844×390 and 932×430, with reduced motion on and off.
+
+**The second tap fell through on all six pages.** Svelte makes the dialog `inert` while it fades, so a tap 90 ms after the first went to whatever was under the button. #144 had moved the button clear of "Open menu", which fixed the case where the page is at the top; scrolled, the "Contact" link passes under the same spot. A layer now takes taps for 400 ms after closing. It has its own timer because reduced motion has no fade, and the timer sits on an empty span inside it because a transition on the layer would make the layer inert too. It is a separate block from the dialog, so with reduced motion the dialog still goes at once.
+
+**Focus was dropped when its control is hidden sideways.** The menu button stays visible at these widths, and the first probe stopped there and would have called this absent. The footer has separate phone links, hidden from 768 px: focus one upright, turn, close, and focus was on `<body>` in three of four runs. The code asked whether the element was still in the page; it now tries the focus and falls back to `<main>` if it did not take.
+
+Absent already: turning the phone with the menu open. Escape closes the dialog alone and focus goes back to "Close menu".
+
+Usage: see ledger, session_013FT5PCuHdHerD1DV4koJiY.
