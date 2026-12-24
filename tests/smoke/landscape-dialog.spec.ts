@@ -19,8 +19,7 @@ async function open(page: Page) {
 	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 }
 
-// The dialog follows a media query, so "still closed" needs a wait before it means anything: the
-// first test shows it opens well inside this.
+// The dialog follows a media query, so "still closed" needs a wait before it means anything.
 async function expectStaysClosed(page: Page) {
 	await page.waitForTimeout(1000);
 	await expect(dialog(page)).toHaveCount(0);
@@ -37,6 +36,29 @@ test('a sideways phone gets the dialog, with a close control a thumb can hit', a
 	await expect(dialog(page)).toHaveCount(0);
 	await expect(page.locator('main')).toBeFocused();
 	await page.locator('form#contact input:visible').first().tap();
+});
+
+test('a double tap on the close control does not open the menu', async ({ page }) => {
+	await open(page);
+	const box = (await close(page).boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.touchscreen.tap(x, y);
+	await expect(dialog(page)).toHaveCount(0);
+	await page.touchscreen.tap(x, y);
+	await expectStaysClosed(page);
+	await expect(page.getByRole('button', { name: 'Close menu' })).toHaveCount(0);
+});
+
+test('focus goes to the page when what had it is gone', async ({ page }) => {
+	await page.setViewportSize(PORTRAIT);
+	await open(page);
+	const field = page.locator('form#contact input:visible').first();
+	await field.focus();
+	await page.setViewportSize(LANDSCAPE);
+	await expect(close(page)).toBeFocused();
+	await field.evaluate((el) => el.remove());
+	await close(page).tap();
+	await expect(page.locator('main')).toBeFocused();
 });
 
 test('once dismissed it stays dismissed, through a rotation and a reload', async ({ page }) => {
@@ -105,6 +127,8 @@ test('Escape closes only the dialog when the mobile menu is open behind it', asy
 
 	await page.setViewportSize(LANDSCAPE);
 	await expect(close(page)).toBeFocused();
+	// A Tab from the only control takes focus out of the dialog.
+	await page.keyboard.press('Tab');
 	await page.keyboard.press('Escape');
 	await expect(dialog(page)).toHaveCount(0);
 	await expect(menuClose).toBeVisible();
