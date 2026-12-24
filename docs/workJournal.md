@@ -598,3 +598,19 @@ The fixture's `<main>` is now `text-white`. Only the fixture changed. Since the 
 ## 2026-12-09 — #136's fixture fix reaches `main` by cherry-pick, not a promotion (P1-141)
 
 `staging` still holds the `/buildout-map` 301 and the `external_embed_next` render, which stay off production until the January launch (P1-142), so promoting `staging` would have shipped both. Only #136 (`056e7b8`) was cherry-picked onto a branch cut from `main` at `ba3cf5c`. It applied cleanly: its fixture diff is byte-identical to `staging`'s, because `main` and `staging` held the same `src/routes/dev/a11y-fixtures/+page.svelte` before it, and the file depends on nothing else on `staging` (`main`'s `app.html` paints the same black body). The next weekly scan clones `main`, so this is what clears the 12-07 finding.
+
+## 2026-12-24 — The "Please Switch to Portrait Mode" dialog can be dismissed (`claude/landscape-dialog-dismissible` → `staging`)
+
+A phone held sideways got a full-screen "Please Switch to Portrait Mode" with no way past, on every route, `/contact` and the 404 included (F04-20 in the workspace's 2026-12-22 review; it fails WCAG 2.1 SC 1.3.4). The operator's answer was "Make it dismissible; it is not removed", so its words and look stay. It gains the mobile menu's close button (44×44), Escape, and a dismissal that lasts the visit: `sessionStorage`, so a reload does not bring it back. Turning the phone upright without dismissing it is not a dismissal.
+
+It is a native `<dialog>` opened with `showModal()`, which makes the page behind it inert and moves focus to the button with no code here. The behaviour matches reddoorla/29-navy's, down to the storage key. Two parts came from reading that branch: Escape leaves an open mobile menu open (`Nav.svelte` listens on the document, so keys stop at the dialog), and focus goes to `<main>` when nothing had it, which is why `<main>` now has `tabindex="-1"`.
+
+**Belief corrected on contact.** The first cut trusted `close()` to give focus back. It does not once the element has left the page, and with reduced motion the fade is 0 ms, so Svelte removes the dialog before the effect's teardown runs. The smoke suite emulates reduced motion and caught it; the test now runs with both motion settings.
+
+**A trap in `app.css`.** `button { font-size: 12px }` is unlayered, so it beats Tailwind's `text-2xl` on a `<button>`, and an icon sized `1em` came out at 12px, not 24. The menu avoids it by putting `text-2xl` on a span inside.
+
+Measured on production builds of `staging` and this branch: `/` and `/contact` at 1280, 900 and 390 upright are byte-identical screenshots before and after. Not done: F04-20 also suggested exempting `/contact`; the operator's answer settled on dismissible everywhere.
+
+This rides the January promotion (P1-142), whose runbook is `briefs/2026-12-24-review-workers/erp-january-promotion.md` in reddoorla/reddoor-workspace.
+
+Usage: see ledger, session_013FT5PCAeZpqf4B9eVxKgws.
