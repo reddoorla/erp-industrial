@@ -616,3 +616,21 @@ Measured on production builds of `staging` and this branch: `/` and `/contact` a
 This rides the January promotion (P1-142), whose runbook is `briefs/2026-12-24-review-workers/erp-january-promotion.md` in reddoorla/reddoor-workspace.
 
 Usage: see ledger, session_013FT5PCAeZpqf4B9eVxKgws.
+
+## 2026-12-24 — a double tap on the landscape dialog's Close no longer reaches the page (#146, into `staging`)
+
+29 Navy's review of the same dialog (reddoorla/29-navy#161) found faults this one might share, so it was measured on the staging site at 844×390 and 932×430, with reduced motion on and off.
+
+**The second tap fell through on all six pages.** Svelte makes the dialog `inert` while it fades, so a tap 90 ms after the first went to whatever was under the button. #144 had moved the button clear of "Open menu", which fixed the case where the page is at the top; on `/contact`, scrolled, the message field and the interest select pass under the same spot. A layer now takes taps for 400 ms after closing. It has its own timer because reduced motion has no fade, and the timer sits on an empty span because a transition on the layer would make the layer inert too.
+
+**The first version of that layer broke something else.** This dialog gives the focus back at once, not after the fade, so the second tap landed on the layer and took the focus away again, to `<body>`. Two reviewers found it by checking the focus after a double tap; my test had only asked where the click went. One of them also found an older fault beside it: after a single tap on Close the field had the focus and ignored typing, because the tap's own caret move came after the focus. The layer now prevents both, by cancelling `mousedown`.
+
+**Focus was dropped when its control is hidden sideways.** The menu button stays visible at these widths, and the first probe stopped there and would have called this absent. The footer has separate phone links, hidden from 768 px: focus one upright, turn, close, and focus was on `<body>` in three of four runs. The code asked whether the element was still in the page; it now tries the focus and falls back to `<main>` if it did not take.
+
+Absent already: turning the phone with the menu open. Escape closes the dialog alone and focus goes back to "Close menu".
+
+Belief corrected: an earlier draft said the footer's "Contact" link could sit under the button. The probe had compared only left and right edges; the footer never comes that high.
+
+Left alone: a swipe that starts within 400 ms of closing does nothing, because `<main>` is what scrolls and the layer is outside it.
+
+Usage: see ledger, session_013FT5PCuHdHerD1DV4koJiY.
