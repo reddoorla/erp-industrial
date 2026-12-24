@@ -35,6 +35,7 @@ test('a sideways phone gets the dialog, with a close control a thumb can hit', a
 
 	await close(page).tap();
 	await expect(dialog(page)).toHaveCount(0);
+	await expect(page.locator('main')).toBeFocused();
 	await page.locator('form#contact input:visible').first().tap();
 });
 
@@ -93,4 +94,19 @@ test('turning the phone upright closes it without counting as a dismissal', asyn
 	await expect(dialog(page)).toHaveCount(0);
 	await page.setViewportSize(LANDSCAPE);
 	await expect(dialog(page)).toBeVisible();
+});
+
+test('Escape closes only the dialog when the mobile menu is open behind it', async ({ page }) => {
+	await page.setViewportSize(PORTRAIT);
+	await open(page);
+	await page.getByRole('button', { name: 'Open menu' }).tap();
+	const menuClose = page.getByRole('button', { name: 'Close menu' });
+	await expect(menuClose).toBeFocused();
+
+	await page.setViewportSize(LANDSCAPE);
+	await expect(close(page)).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(dialog(page)).toHaveCount(0);
+	await expect(menuClose).toBeVisible();
+	await expect(menuClose).toBeFocused();
 });

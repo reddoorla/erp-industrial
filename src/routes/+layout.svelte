@@ -104,7 +104,8 @@
      WebKit, while proximity let a scroll stop anywhere, half on one slide and half on the next. -->
 <main
 	bind:this={main}
-	class="{isSnappy
+	tabindex="-1"
+	class="outline-none {isSnappy
 		? 'snap-y snap-mandatory'
 		: ''} h-dvh overflow-x-hidden overflow-y-auto m-0 scroll-smooth overscroll-none"
 >

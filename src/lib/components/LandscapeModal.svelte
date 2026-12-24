@@ -35,11 +35,13 @@
 	$effect(() => {
 		const el = dialog;
 		if (!open || !el) return;
-		const previouslyFocused = document.activeElement as HTMLElement | null;
+		const active = document.activeElement as HTMLElement | null;
+		// On a page that loaded sideways nothing had it, so it goes to <main>, which is what scrolls.
+		const returnTo = active && active !== document.body ? active : document.querySelector('main');
 		el.showModal();
 		return () => {
 			el.close();
-			previouslyFocused?.focus({ preventScroll: true });
+			returnTo?.focus({ preventScroll: true });
 		};
 	});
 
@@ -54,22 +56,24 @@
 </script>
 
 {#if open}
-	<!-- `cancel` is Escape, and Android's back gesture. -->
+	<!-- `cancel` is Escape, and Android's back gesture. Keys stop here, so Escape does not also close
+	     an open mobile menu behind the dialog (Nav.svelte listens on the document). -->
 	<dialog
 		bind:this={dialog}
 		oncancel={dismiss}
+		onkeydown={(e) => e.stopPropagation()}
 		aria-labelledby="landscape-dialog-title"
 		transition:fade
 		class="w-screen h-dvh max-w-none max-h-none fixed bg-black flex justify-center items-center top-0 left-0 z-50"
 	>
 		<h3 id="landscape-dialog-title" class="text-white">Please Switch to Portrait Mode</h3>
-		<!-- The mobile menu's close button (Nav.svelte). -->
+		<!-- The mobile menu's close button (Nav.svelte), icon at the same 24px. -->
 		<button
-			class="absolute top-3 right-[4%] flex items-center justify-center min-h-11 min-w-11 opacity-60 hover:opacity-100 transition-all text-2xl text-white"
+			class="absolute top-3 right-[4%] flex items-center justify-center min-h-11 min-w-11 opacity-60 hover:opacity-100 transition-all text-white"
 			onclick={dismiss}
 			aria-label="Close"
 		>
-			<X class="size-[1em]" strokeWidth={1.75} />
+			<X class="size-6" strokeWidth={1.75} />
 		</button>
 	</dialog>
 {/if}
