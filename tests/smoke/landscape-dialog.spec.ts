@@ -1,0 +1,136 @@
+import { test, expect, type Page } from '@playwright/test';
+
+// A phone held sideways gets a full-screen "Please Switch to Portrait Mode". Until 2026-12-24 it had
+// no way past (F04-20; WCAG 2.1 SC 1.3.4). The operator kept it and asked for it to be dismissible:
+// a close control for a thumb and a keyboard, Escape, and no second showing in the same visit.
+// /contact, because the dialog covers every route and that page holds the form.
+
+const LANDSCAPE = { width: 844, height: 390 };
+const PORTRAIT = { width: 390, height: 844 };
+
+// isMobile + hasTouch is what makes Chromium answer `(pointer: coarse)`.
+test.use({ viewport: LANDSCAPE, isMobile: true, hasTouch: true });
+
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'Please Switch to Portrait Mode' });
+const close = (page: Page) => dialog(page).getByRole('button', { name: 'Close', exact: true });
+
+async function open(page: Page) {
+	await page.goto('/contact');
+	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+}
+
+// The dialog follows a media query, so "still closed" needs a wait before it means anything.
+async function expectStaysClosed(page: Page) {
+	await page.waitForTimeout(1000);
+	await expect(dialog(page)).toHaveCount(0);
+}
+
+test('a sideways phone gets the dialog, with a close control a thumb can hit', async ({ page }) => {
+	await open(page);
+	await expect(dialog(page)).toBeVisible();
+	const box = (await close(page).boundingBox())!;
+	expect(box.width).toBeGreaterThanOrEqual(44);
+	expect(box.height).toBeGreaterThanOrEqual(44);
+
+	await close(page).tap();
+	await expect(dialog(page)).toHaveCount(0);
+	await expect(page.locator('main')).toBeFocused();
+	await page.locator('form#contact input:visible').first().tap();
+});
+
+test('a double tap on the close control does not open the menu', async ({ page }) => {
+	await open(page);
+	const box = (await close(page).boundingBox())!;
+	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+	await page.touchscreen.tap(x, y);
+	await expect(dialog(page)).toHaveCount(0);
+	await page.touchscreen.tap(x, y);
+	await expectStaysClosed(page);
+	await expect(page.getByRole('button', { name: 'Close menu' })).toHaveCount(0);
+});
+
+test('focus goes to the page when what had it is gone', async ({ page }) => {
+	await page.setViewportSize(PORTRAIT);
+	await open(page);
+	const field = page.locator('form#contact input:visible').first();
+	await field.focus();
+	await page.setViewportSize(LANDSCAPE);
+	await expect(close(page)).toBeFocused();
+	await field.evaluate((el) => el.remove());
+	await close(page).tap();
+	await expect(page.locator('main')).toBeFocused();
+});
+
+test('once dismissed it stays dismissed, through a rotation and a reload', async ({ page }) => {
+	await open(page);
+	await close(page).tap();
+	await expect(dialog(page)).toHaveCount(0);
+
+	await page.setViewportSize(PORTRAIT);
+	await page.waitForTimeout(500);
+	await page.setViewportSize(LANDSCAPE);
+	await expectStaysClosed(page);
+
+	await page.reload();
+	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+	await expectStaysClosed(page);
+});
+
+test('the keyboard reaches the close control, and Enter closes the dialog', async ({ page }) => {
+	await open(page);
+	await expect(close(page)).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(dialog(page)).toHaveCount(0);
+});
+
+// Both motion settings: with no fade the dialog leaves the page before its teardown runs, which
+// lost the focus once.
+for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+	test(`Escape closes it for the visit, and focus goes back to the field being filled (motion: ${reducedMotion})`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ reducedMotion });
+		await page.setViewportSize(PORTRAIT);
+		await open(page);
+		await expectStaysClosed(page);
+		const field = page.locator('form#contact input:visible').first();
+		await field.focus();
+
+		await page.setViewportSize(LANDSCAPE);
+		await expect(close(page)).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(dialog(page)).toHaveCount(0);
+		await expect(field).toBeFocused();
+
+		await page.setViewportSize(PORTRAIT);
+		await page.waitForTimeout(500);
+		await page.setViewportSize(LANDSCAPE);
+		await expectStaysClosed(page);
+	});
+}
+
+test('turning the phone upright closes it without counting as a dismissal', async ({ page }) => {
+	await open(page);
+	await expect(dialog(page)).toBeVisible();
+	await page.setViewportSize(PORTRAIT);
+	await expect(dialog(page)).toHaveCount(0);
+	await page.setViewportSize(LANDSCAPE);
+	await expect(dialog(page)).toBeVisible();
+});
+
+test('Escape closes only the dialog when the mobile menu is open behind it', async ({ page }) => {
+	await page.setViewportSize(PORTRAIT);
+	await open(page);
+	await page.getByRole('button', { name: 'Open menu' }).tap();
+	const menuClose = page.getByRole('button', { name: 'Close menu' });
+	await expect(menuClose).toBeFocused();
+
+	await page.setViewportSize(LANDSCAPE);
+	await expect(close(page)).toBeFocused();
+	// A Tab from the only control takes focus out of the dialog.
+	await page.keyboard.press('Tab');
+	await page.keyboard.press('Escape');
+	await expect(dialog(page)).toHaveCount(0);
+	await expect(menuClose).toBeVisible();
+	await expect(menuClose).toBeFocused();
+});

@@ -1,28 +1,88 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { X } from '@lucide/svelte';
 	import { fade } from '$lib/transitions';
 
-	let showLandscapeModal = $state(false);
+	// Per tab, so a reload does not bring the dialog back in the same visit.
+	const DISMISSED_KEY = 'landscape-dialog-dismissed';
+
+	let isSidewaysPhone = $state(false);
+	let dismissed = $state(false);
+	let dialog = $state<HTMLDialogElement>();
+	const open = $derived(isSidewaysPhone && !dismissed);
 
 	onMount(() => {
+		try {
+			dismissed = sessionStorage.getItem(DISMISSED_KEY) !== null;
+		} catch {
+			// Storage is blocked: the dismissal still holds until a reload.
+		}
 		// Only nudge phone-sized devices in landscape: very wide aspect ratio AND short AND touch.
 		// Tablets in landscape have a taller, less extreme ratio (height ≥ ~700px), so they're left
 		// alone and get the full layout.
 		const mql = window.matchMedia(
 			'(orientation: landscape) and (min-aspect-ratio: 3/2) and (max-height: 500px) and (pointer: coarse)'
 		);
-		const update = () => (showLandscapeModal = mql.matches);
+		const update = () => (isSidewaysPhone = mql.matches);
 		update();
 		mql.addEventListener('change', update);
 		return () => mql.removeEventListener('change', update);
 	});
+
+	// A native modal: showModal() moves focus to the close button and makes the page behind it
+	// inert. Focus is given back by hand because close() only does it for a dialog still in the page,
+	// and with reduced motion (no fade out) Svelte has removed it by the time this teardown runs.
+	$effect(() => {
+		const el = dialog;
+		if (!open || !el) return;
+		const active = document.activeElement as HTMLElement | null;
+		// On a page that loaded sideways nothing had it, so it goes to <main>, which is what scrolls.
+		const returnTo = active === document.body ? null : active;
+		el.showModal();
+		// showModal() focuses the button itself, except in WebKit when the phone is turned back while
+		// the last one is still fading out.
+		requestAnimationFrame(() => el.querySelector('button')?.focus());
+		// Escape would also close an open mobile menu behind the dialog: Nav.svelte listens on the
+		// document. Caught on the way down, because after a Tab the focus can be outside the dialog.
+		const stop = (e: KeyboardEvent) => e.stopPropagation();
+		document.addEventListener('keydown', stop, true);
+		return () => {
+			document.removeEventListener('keydown', stop, true);
+			el.close();
+			// What had focus may have left the page meanwhile (a navigation, a sent form).
+			const target = returnTo?.isConnected ? returnTo : document.querySelector('main');
+			target?.focus({ preventScroll: true });
+		};
+	});
+
+	function dismiss() {
+		dismissed = true;
+		try {
+			sessionStorage.setItem(DISMISSED_KEY, '1');
+		} catch {
+			// As above.
+		}
+	}
 </script>
 
-{#if showLandscapeModal}
-	<div
+{#if open}
+	<!-- `cancel` is Escape, and Android's back gesture. -->
+	<dialog
+		bind:this={dialog}
+		oncancel={dismiss}
+		aria-labelledby="landscape-dialog-title"
 		transition:fade
-		class="w-screen h-dvh fixed bg-black flex justify-center items-center top-0 left-0 z-50"
+		class="w-screen h-dvh max-w-none max-h-none fixed bg-black flex justify-center items-center top-0 left-0 z-50"
 	>
-		<h3 class="text-white">Please Switch to Portrait Mode</h3>
-	</div>
+		<h3 id="landscape-dialog-title" class="text-white">Please Switch to Portrait Mode</h3>
+		<!-- The mobile menu's close button (Nav.svelte), icon at the same 24px. It sits below where the
+		     "Open menu" button is, so a double tap does not close this and open the menu. -->
+		<button
+			class="absolute top-14 right-[4%] flex items-center justify-center min-h-11 min-w-11 opacity-60 hover:opacity-100 focus-visible:opacity-100 transition-all text-white"
+			onclick={dismiss}
+			aria-label="Close"
+		>
+			<X class="size-6" strokeWidth={1.75} />
+		</button>
+	</dialog>
 {/if}
