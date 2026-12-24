@@ -49,8 +49,8 @@ test('a double tap on the close control does not open the menu', async ({ page }
 	await expect(page.getByRole('button', { name: 'Close menu' })).toHaveCount(0);
 });
 
-// The second tap of a double tap lands while the dialog is closing, and must not reach the page: at
-// some scroll position the "Contact" link is under the button. With reduced motion there is no fade.
+// The second tap of a double tap lands while the dialog is closing, and must not reach the page:
+// scrolled, the form's message field is under the button. With reduced motion there is no fade.
 for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 	test(`a double tap on the close control does not reach the page (motion: ${reducedMotion})`, async ({
 		page
@@ -65,6 +65,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 		const box = (await close(page).boundingBox())!;
 		const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
 		await page.touchscreen.tap(x, y);
+		await page.waitForTimeout(200);
 		await page.touchscreen.tap(x, y);
 		await expect(dialog(page)).toHaveCount(0);
 		await expect(page.locator('html')).not.toHaveAttribute('data-tap-fell-through');
@@ -74,7 +75,49 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 		await page.touchscreen.tap(x, y);
 		await expect(page.locator('html')).toHaveAttribute('data-tap-fell-through');
 	});
+
+	test(`the field being filled still takes typing after a double tap (motion: ${reducedMotion})`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ reducedMotion });
+		await page.setViewportSize(PORTRAIT);
+		await open(page);
+		const field = page.locator('form#contact input:visible').first();
+		await field.fill('ab');
+		await page.setViewportSize(LANDSCAPE);
+		await expect(close(page)).toBeFocused();
+		const box = (await close(page).boundingBox())!;
+		const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+		await page.touchscreen.tap(x, y);
+		await page.waitForTimeout(200);
+		await page.touchscreen.tap(x, y);
+		await expect(dialog(page)).toHaveCount(0);
+		await page.keyboard.type('cd');
+		await expect(field).toHaveValue('abcd');
+	});
 }
+
+test('closing gives the focus back without scrolling the page', async ({ page }) => {
+	await page.setViewportSize(PORTRAIT);
+	await open(page);
+	// +layout.svelte scrolls <main> to the top 400ms after a load.
+	await page.waitForTimeout(600);
+	const field = page.locator('form#contact input:visible').first();
+	await field.focus();
+	await page.setViewportSize(LANDSCAPE);
+	await expect(close(page)).toBeFocused();
+	const scrolledTo = await page.locator('main').evaluate((main) => {
+		main.scrollTo({ top: main.scrollHeight, behavior: 'instant' });
+		return main.scrollTop;
+	});
+	expect(scrolledTo).toBeGreaterThan(300);
+	await close(page).tap();
+	await expect(dialog(page)).toHaveCount(0);
+	await expect(field).toBeFocused();
+	// A scroll set off by the focus would be smooth, so give it time to show.
+	await page.waitForTimeout(500);
+	expect(await page.locator('main').evaluate((main) => main.scrollTop)).toBe(scrolledTo);
+});
 
 // As the footer's phone links are, from 768px up.
 test('focus goes to the page when what had it is hidden sideways', async ({ page }) => {
