@@ -639,7 +639,7 @@ Usage: see ledger, session_013FT5PCuHdHerD1DV4koJiY.
 
 Clears #80, #87, #91, #92, #111, #125, #141 and #145.
 
-**Ending a Prismic preview works (#87).** The layout's fade cancels each navigation and re-issues it 400 ms later. `PrismicPreview` lets only its own first navigation out of the preview, so the second was sent back to `/preview/about`. The layout now lets the first one through, and keeps `<main>` where the editor was reading. The local copy of `PrismicPreview` is gone: the installed 3.2.0 component already passes kit 3's options.
+**Ending a Prismic preview works (#87).** The layout's fade cancels each navigation and re-issues it 400 ms later. `PrismicPreview` lets only its own first navigation out of the preview, so the second was sent back to `/preview/about`. The layout now lets the first one through, and keeps `<main>` where the editor was reading.
 
 **A belief corrected on contact (#125).** The issue says a prerendered page that links to an old URL makes kit write a static page over the 301. On a real build it did not get that far: the hook reads `url.search`, kit forbids that while prerendering, and the whole build failed. The first unit test missed it because a plain `URL` has a readable `search`; the test's URL now throws as kit's does. With the read avoided, the static `buildout-map.html` does appear, and the `x-sveltekit-normalize` header stops it. Four "Availabilities" buttons in Prismic link to `/buildout-map`, so one content change could have hit this.
 
@@ -649,7 +649,9 @@ Clears #80, #87, #91, #92, #111, #125, #141 and #145.
 
 **Left as it is:** `/contact.html/?u=1` still takes two hops (#111's nit). Kit answers the trailing slash with its own 308 before the hook runs; measured on the live site and on a production build. The query survives both.
 
-Tried and dropped: a check in the layout that the preview's end lands on the same page. A mutation that removed it stayed green, because `PrismicPreview` cancels every other way out of the preview itself.
+**What review found.** The first cut also replaced the local `PrismicPreview` with the package's own. That one loads Prismic's v5 toolbar, whose live script deletes the preview cookie on load when there is no `io.prismic.previewSession` cookie, and only a preview link with `session=` sets one. Nobody has checked whether this repository's links carry it, so the local copy (v4) is back. To revive the swap: open one real preview on a deploy preview first.
+
+I had also dropped the layout's check that a preview's end lands on the same page, because a mutation that removed it stayed green. The test was missing the case: `/preview/about` opened with no preview cookie, where `PrismicPreview` is not mounted and a followed link opened mid-page. The check is back and that case has a test.
 
 `staging` is held for the January launch (P1-142), so none of this reaches visitors before that promotion.
 

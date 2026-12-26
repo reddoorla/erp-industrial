@@ -52,6 +52,8 @@ for (const route of smokeRoutes) {
 				`hydration marker "${route.hydrationMarker}" on ${route.path}`
 			).toBeVisible();
 		}
+		// What <SliceZone> renders in dev for a slice with no component.
+		await expect(page.locator('[data-slice-zone-todo-component]')).toHaveCount(0);
 		expect(errors, `console errors on ${route.path}`).toEqual([]);
 	});
 }

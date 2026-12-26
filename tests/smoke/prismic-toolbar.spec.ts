@@ -75,20 +75,24 @@ test('ending a preview reaches the published page, where the editor was reading'
 	expect(errors).toEqual([]);
 });
 
-test('a link followed in a preview stays in the preview, and opens at the top', async ({
-	page,
-	context,
-	baseURL
-}) => {
-	test.setTimeout(60_000);
-	await context.addCookies([{ name: 'io.prismic.preview', value: '{}', url: baseURL! }]);
-	await page.goto('/preview/about', { waitUntil: 'domcontentloaded' });
-	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
-	await page.waitForTimeout(1000); // The layout returns <main> to the top 400ms after a load.
-	const scrollTop = () => page.locator('main').evaluate((main) => main.scrollTop);
-	await page.locator('main').evaluate((main) => main.scrollTo({ top: 900, behavior: 'instant' }));
-	await expect.poll(scrollTop).toBeGreaterThan(300);
-	await page.locator('a[href="/office"]').first().dispatchEvent('click');
-	await expect.poll(() => new URL(page.url()).pathname).toBe('/preview/office');
-	await expect.poll(scrollTop).toBe(0);
-});
+// Without the cookie nothing keeps the visitor under /preview: a bookmarked preview address is then
+// an ordinary page, and a link from it must still open at the top.
+for (const [name, cookie, landsOn] of [
+	['in a preview stays in the preview', true, '/preview/office'],
+	['from a preview address with no preview session leaves it', false, '/office']
+] as const) {
+	test(`a link followed ${name}, and opens at the top`, async ({ page, context, baseURL }) => {
+		test.setTimeout(60_000);
+		if (cookie)
+			await context.addCookies([{ name: 'io.prismic.preview', value: '{}', url: baseURL! }]);
+		await page.goto('/preview/about', { waitUntil: 'domcontentloaded' });
+		await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+		await page.waitForTimeout(1000); // The layout returns <main> to the top 400ms after a load.
+		const scrollTop = () => page.locator('main').evaluate((main) => main.scrollTop);
+		await page.locator('main').evaluate((main) => main.scrollTo({ top: 900, behavior: 'instant' }));
+		await expect.poll(scrollTop).toBeGreaterThan(300);
+		await page.locator('a[href="/office"]').first().dispatchEvent('click');
+		await expect.poll(() => new URL(page.url()).pathname).toBe(landsOn);
+		await expect.poll(scrollTop).toBe(0);
+	});
+}

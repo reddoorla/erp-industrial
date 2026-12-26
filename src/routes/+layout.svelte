@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { PrismicPreview } from '@prismicio/svelte/kit';
+	// Not @prismicio/svelte/kit's own, which loads Prismic's v5 toolbar. That one ends a preview at
+	// once when the link that opened it carried no session, and ours are not known to carry one.
+	import PrismicPreview from '$lib/components/PrismicPreview.svelte';
 	import { page } from '$app/state';
 	import { siteOrigin } from '$lib/seo';
 	import { repositoryName } from '$lib/prismicio';
@@ -35,10 +37,10 @@
 
 	// An editor closing the Prismic toolbar: PrismicPreview goes from /preview/about to /about. It
 	// lets only its own first navigation out of the preview, so that one must not be cancelled and
-	// re-issued: the second is taken for a stray link and sent back to /preview/about. (A real stray
-	// link it cancels itself, and goes to the /preview address instead.)
+	// re-issued: the second is taken for a stray link and sent back to /preview/about.
 	const endsPreview = (from: NavigationTarget | null, to: NavigationTarget | null) =>
-		!!from?.params?.preview && !!to && !to.params?.preview;
+		!!from?.params?.preview &&
+		(from.url.pathname.replace(/^\/preview(?=\/|$)/, '') || '/') === to?.url.pathname;
 
 	beforeNavigate(({ cancel, to, from, type }) => {
 		if (type === 'popstate' || endsPreview(from, to)) {

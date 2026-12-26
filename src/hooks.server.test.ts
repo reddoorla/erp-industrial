@@ -46,6 +46,8 @@ describe('the server hook', () => {
 		app.building = true;
 		const response = await request('/buildout-map');
 		expect(response.status).toBe(301);
+		expect(response.headers.get('location')).toBe('https://properties.erpfunds.com/');
 		expect(response.headers.get('x-sveltekit-normalize')).toBe('1');
+		expect(await request('/about')).toBe(page);
 	});
 });

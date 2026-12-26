@@ -58,9 +58,7 @@ test('the simulator route exists', () => {
 	expect(readdirSync(dir).some((file) => file.startsWith('+page.'))).toBe(true);
 });
 
-test('the simulator renders its root, so the Type Builder preview is not blank', async ({
-	page
-}) => {
+test('the simulator mounts its root with no error', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto(SIMULATOR_ROUTE);
