@@ -233,14 +233,24 @@
 		padding: 12px;
 	}
 	input,
+	select,
 	textarea {
 		color: white;
 		resize: none;
 	}
 	input::placeholder,
 	textarea::placeholder,
-	select {
+	select:invalid {
 		color: #ffffff99;
+	}
+	/* WebKit draws its own light box over the background unless the native look is off, so the arrow
+	   is drawn here. `:invalid` is the required select still on its empty "Select Interest". */
+	select {
+		appearance: none;
+		padding-right: 40px;
+		background: #1d1c1c
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+			no-repeat right 12px center / 16px;
 	}
 
 	button {

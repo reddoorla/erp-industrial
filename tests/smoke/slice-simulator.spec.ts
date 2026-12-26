@@ -57,3 +57,14 @@ test('the simulator route exists', () => {
 	const dir = join('src/routes', ...SIMULATOR_ROUTE.split('/').filter(Boolean));
 	expect(readdirSync(dir).some((file) => file.startsWith('+page.'))).toBe(true);
 });
+
+test('the simulator renders its root, so the Type Builder preview is not blank', async ({
+	page
+}) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto(SIMULATOR_ROUTE);
+	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+	await expect(page.locator('.slice-simulator')).toBeAttached();
+	expect(errors).toEqual([]);
+});

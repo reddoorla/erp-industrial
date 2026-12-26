@@ -16,10 +16,10 @@
 //     every checked file, so this holds the line when `pnpm check` is skipped);
 //   - a `$app/stores` import, whose stores throw `app_stores_removed`.
 //   - a matcher in src/params.ts returning a boolean, which kit 3 reads as a
-//     match whose value is `false`;
-//   - the upstream PrismicPreview, whose goto() options kit 3 rejects.
+//     match whose value is `false`.
 // It is a Playwright spec, as on caltex-landing and vineyard-custom-homes, so
-// CI runs it with the smoke suite (`pnpm test:smoke`); it needs no browser.
+// CI runs it with the smoke suite (`pnpm test:smoke`), first and on its own
+// config (playwright.gate.config.ts); it needs no browser and no dev server.
 // Vitest here covers src/ only.
 import { test, expect } from '@playwright/test';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -66,7 +66,16 @@ const netlifyEnv = (context: string) => ({
 	URL: 'https://www.example.com/',
 	DEPLOY_URL: 'https://6123abc--example-site.netlify.app',
 	DEPLOY_PRIME_URL: 'https://deploy-preview-4--example-site.netlify.app',
-	SITE_NAME: 'example-site'
+	SITE_NAME: 'example-site',
+	SITE_ID: '6123abcd-0000-4000-8000-000000000000',
+	DEPLOY_ID: '6123abc',
+	BUILD_ID: '6123abd',
+	BRANCH: 'main',
+	HEAD: 'main',
+	COMMIT_REF: '0123456789abcdef0123456789abcdef01234567',
+	CACHED_COMMIT_REF: '0123456789abcdef0123456789abcdef01234567',
+	REPOSITORY_URL: 'https://github.com/reddoorla/erp-industrial',
+	CI: 'true'
 });
 
 async function withNetlifyEnv<T>(context: string, run: () => Promise<T>): Promise<T> {
@@ -186,6 +195,21 @@ test.describe('the origin', () => {
 			expect((options.csrf as { trustedOrigins: string[] }).trustedOrigins).toEqual([]);
 		});
 	}
+});
+
+// The checks above can only try the variables they know. This one reads the two
+// config files for the option itself, whatever would guard it.
+test('neither config file sets `paths` or `origin`, under any condition', () => {
+	const sets = (source: string) =>
+		/(?<![\w$.])["']?(?:paths|origin)["']?\s*:/.test(
+			source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
+		);
+	// The instrument's own control.
+	expect(sets('...(process.env.DEPLOY_ID ? { paths: { base: "" } } : {})')).toBe(true);
+	expect(sets("kit.paths = { 'origin': url }")).toBe(true);
+	expect(sets('// Never set `paths: { origin }` here.\nconst a = url.origin;')).toBe(false);
+	for (const file of ['sveltekit.config.js', 'vite.config.js'])
+		expect(sets(readFileSync(join(repoRoot, file), 'utf8')), file).toBe(false);
 });
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -331,30 +355,5 @@ test.describe('routing on kit 3', () => {
 			value: 'preview'
 		});
 		expect(preview['~standard'].validate('about').issues).toHaveLength(1);
-	});
-
-	test("ends a Prismic preview through the local PrismicPreview, with kit 3's goto options", () => {
-		// @prismicio/svelte 2.x passes { invalidateAll, noScroll }, which kit 3
-		// rejects in dev (goto_options_removed) and ignores in production
-		// (the page jumps to the top). reddoor-starter#188.
-		// A named import or re-export of it, or any star import or re-export of
-		// the module, which this site has no other reason for (its other imports
-		// from it are named: enableAutoPreviews, redirectToPreviewURL).
-		const upstream =
-			/(?:import|export)\s*\{[^}]*\bPrismicPreview\b[^}]*\}\s*from\s*["']@prismicio\/svelte\/kit["']|(?:import|export)\s*\*\s*(?:as\s+\w+\s+)?from\s*["']@prismicio\/svelte\/kit["']/;
-		// The instrument's own control.
-		expect(upstream.test("import { PrismicPreview } from '@prismicio/svelte/kit';")).toBe(true);
-		expect(upstream.test("export * from '@prismicio/svelte/kit';")).toBe(true);
-		expect(upstream.test("import * as kit from '@prismicio/svelte/kit';")).toBe(true);
-		expect(upstream.test("import { enableAutoPreviews } from '@prismicio/svelte/kit';")).toBe(
-			false
-		);
-		const offenders = walk(join(repoRoot, 'src')).filter((file) =>
-			upstream.test(readFileSync(file, 'utf8'))
-		);
-		expect(offenders.map((f) => relative(repoRoot, f))).toEqual([]);
-		const local = readFileSync(join(repoRoot, 'src/lib/components/PrismicPreview.svelte'), 'utf8');
-		expect(local).toContain('reset: false');
-		expect(local).not.toMatch(/noScroll|keepFocus|invalidateAll/);
 	});
 });

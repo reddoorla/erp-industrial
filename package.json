@@ -13,7 +13,7 @@
 		"format": "prettier --write . --plugin prettier-plugin-svelte .",
 		"test": "pnpm test:prerender-origin && vitest run",
 		"test:prerender-origin": "node scripts/prerender-origin.mjs",
-		"test:smoke": "playwright install chromium && playwright test",
+		"test:smoke": "playwright install chromium && playwright test -c playwright.gate.config.ts && playwright test",
 		"prismic:gen": "prismic gen types && prismic gen slice-index"
 	},
 	"reddoor": {
@@ -57,6 +57,6 @@
 	},
 	"packageManager": "pnpm@11.11.0",
 	"engines": {
-		"node": ">=20"
+		"node": ">=22.17"
 	}
 }

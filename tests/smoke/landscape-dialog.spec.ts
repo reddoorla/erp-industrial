@@ -209,6 +209,22 @@ test('turning the phone upright closes it without counting as a dismissal', asyn
 	await expect(dialog(page)).toBeVisible();
 });
 
+// SvelteKit puts the focus on <body> once a navigation lands.
+test('a navigation that lands while the dialog is open leaves the focus on Close', async ({
+	page
+}) => {
+	await page.setViewportSize(PORTRAIT);
+	await open(page);
+	await page.locator('a[href="/"]').first().dispatchEvent('click');
+	await page.setViewportSize(LANDSCAPE);
+	await expect(close(page)).toBeFocused();
+	await expect.poll(() => new URL(page.url()).pathname).toBe('/');
+	await expect(page.locator('section[data-slice-type]').first()).toBeAttached();
+	await expect(close(page)).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(dialog(page)).toHaveCount(0);
+});
+
 test('Escape closes only the dialog when the mobile menu is open behind it', async ({ page }) => {
 	await page.setViewportSize(PORTRAIT);
 	await open(page);

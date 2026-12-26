@@ -6,4 +6,9 @@ import { useIngestCapture } from './tests/smoke/ingest-capture';
 // capture server, never to the central endpoint (tests/smoke/ingest-capture.ts).
 useIngestCapture();
 
-export default defineConfig({ ...base, globalSetup: './tests/smoke/ingest-capture.ts' });
+export default defineConfig({
+	...base,
+	globalSetup: './tests/smoke/ingest-capture.ts',
+	// Runs first, on its own (playwright.gate.config.ts).
+	testIgnore: 'kit-config.spec.ts'
+});

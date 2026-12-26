@@ -22,4 +22,8 @@ export type SmokeRoute = {
 	expectStatus?: number;
 };
 
-export const smokeRoutes: SmokeRoute[] = [{ path: '/', name: 'home', hydrationMarker: 'footer' }];
+// Inside a slice, not the footer: the footer sits outside <SliceZone>, so a home page that rendered
+// no slices at all would still show it.
+export const smokeRoutes: SmokeRoute[] = [
+	{ path: '/', name: 'home', hydrationMarker: 'section[data-slice-type] >> nth=0' }
+];

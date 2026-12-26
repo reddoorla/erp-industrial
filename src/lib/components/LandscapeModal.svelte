@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { X } from '@lucide/svelte';
 	import { fade } from '$lib/transitions';
 
@@ -56,6 +57,11 @@
 				document.querySelector('main')?.focus({ preventScroll: true });
 			}
 		};
+	});
+
+	// SvelteKit moves the focus to <body> after a navigation, and one can land while this is open.
+	afterNavigate(() => {
+		if (open) dialog?.querySelector('button')?.focus();
 	});
 
 	function dismiss() {

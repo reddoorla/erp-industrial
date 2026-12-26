@@ -1,8 +1,8 @@
 <!--
-	Rich-text `label` serializer. @prismicio/svelte 2 passes each `components`
+	Rich-text `label` serializer. @prismicio/svelte 2 and 3 pass each `components`
 	entry the node plus a `children` snippet, so this is a runes component that
 	renders `children`. (The 1.x legacy `export let` + `<slot>` version would
-	still render and type-check under 2.x through Svelte 5's slot interop; this
+	still render and type-check through Svelte 5's slot interop; this
 	is the native form, not a forced fix.)
 -->
 <script lang="ts">

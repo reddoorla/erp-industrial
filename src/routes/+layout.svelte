@@ -1,11 +1,11 @@
 <script lang="ts">
-	import PrismicPreview from '$lib/components/PrismicPreview.svelte';
+	import { PrismicPreview } from '@prismicio/svelte/kit';
 	import { page } from '$app/state';
 	import { siteOrigin } from '$lib/seo';
 	import { repositoryName } from '$lib/prismicio';
 	import '../app.css';
 
-	import { afterNavigate, goto, beforeNavigate } from '$app/navigation';
+	import { afterNavigate, goto, beforeNavigate, type NavigationTarget } from '$app/navigation';
 	import { fade } from '$lib/transitions';
 	import { onMount, type Snippet } from 'svelte';
 	import LandscapeModal from '$lib/components/LandscapeModal.svelte';
@@ -33,8 +33,15 @@
 	let navTimer: ReturnType<typeof setTimeout> | undefined;
 	let pendingUrl: string | undefined;
 
+	// An editor closing the Prismic toolbar: PrismicPreview goes from /preview/about to /about. It
+	// lets only its own first navigation out of the preview, so that one must not be cancelled and
+	// re-issued: the second is taken for a stray link and sent back to /preview/about. (A real stray
+	// link it cancels itself, and goes to the /preview address instead.)
+	const endsPreview = (from: NavigationTarget | null, to: NavigationTarget | null) =>
+		!!from?.params?.preview && !!to && !to.params?.preview;
+
 	beforeNavigate(({ cancel, to, from, type }) => {
-		if (type === 'popstate') {
+		if (type === 'popstate' || endsPreview(from, to)) {
 			// Browser Back/Forward: let it proceed. Re-issuing it via goto() would
 			// push a NEW history entry instead of going back, trapping the user. Also
 			// cancel any in-flight deferred goto so a mid-fade Back isn't overridden by
@@ -65,10 +72,13 @@
 		}, 400);
 	});
 
-	afterNavigate(() => {
-		setTimeout(() => {
-			main?.scrollTo({ top: 0, behavior: 'instant' });
-		}, 400);
+	afterNavigate(({ from, to }) => {
+		// The page an editor ends a preview on is the one they were reading: keep their place.
+		if (!endsPreview(from, to)) {
+			setTimeout(() => {
+				main?.scrollTo({ top: 0, behavior: 'instant' });
+			}, 400);
+		}
 
 		setTimeout(() => {
 			isTransitioning = false;

@@ -39,38 +39,56 @@ test('a preview session still loads the Prismic toolbar', async ({ page, context
 	await expect.poll(() => requests.length, { timeout: 15_000 }).toBeGreaterThan(0);
 });
 
-// Expected to fail while reddoorla/erp-industrial#87 stands: the layout's fade
-// cancels the navigation PrismicPreview starts, so the editor stays on
-// /preview/about. When #87 is fixed this reports an unexpected pass; then drop
-// the test.fail() call and the reset: false source lines in
-// tests/kit-config.spec.ts. test.fail() is declared only after hydration and the
-// listener are proved, so a failure before it is red. Its limit: after it, any
-// failure counts as "#87 stands" (a "fix" whose first navigation lands somewhere
-// other than /about, such as / from a bad prefix strip), so a missing unexpected
-// pass proves less than it seems. An end handler
-// that throws is red, not expected: nothing navigates, and the wait below runs to
-// the test budget and ends timedOut.
-test('ending a preview reaches the published page (#87)', async ({ page, context, baseURL }) => {
-	// Room for a cold dev server's first compile of /preview/about plus the
-	// navigation wait; a timeout would be red, not the expected failure.
+// The layout's fade cancels a navigation and re-issues it. It must not do that to the one
+// PrismicPreview starts here, or the editor is sent back to /preview/about (#87).
+test('ending a preview reaches the published page, where the editor was reading', async ({
+	page,
+	context,
+	baseURL
+}) => {
+	// Room for a cold dev server's first compile of /preview/about.
 	test.setTimeout(60_000);
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
 	await context.addCookies([{ name: 'io.prismic.preview', value: '{}', url: baseURL! }]);
 	await page.goto('/preview/about', { waitUntil: 'domcontentloaded' });
 	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 	expect(await windowListens(page, 'prismicPreviewEnd'), 'PrismicPreview listens').toBe(true);
-	test.fail(true, 'reddoorla/erp-industrial#87');
-	// Wait for the first main-frame navigation after the dispatch, then assert where
-	// it went. With #87 standing, PrismicPreview pushes back to /preview/about about
-	// 0.5 s later. With #87 fixed, the first navigation is /about, however long its
-	// load takes, so no fixed wait decides the result.
+	// <main> is what scrolls, and the layout returns it to the top 400ms after a load.
+	await page.waitForTimeout(1000);
+	const scrollTop = () => page.locator('main').evaluate((main) => main.scrollTop);
+	await page.locator('main').evaluate((main) => main.scrollTo({ top: 900, behavior: 'instant' }));
+	await expect.poll(scrollTop).toBeGreaterThan(300);
+	const readingAt = await scrollTop();
+
 	const next = page.waitForEvent('framenavigated', {
 		predicate: (f) => f === page.mainFrame(),
 		timeout: 0
 	});
-	// Dispatch once: each dispatch starts a new goto that supersedes the one in
-	// flight, so retrying could keep a slow load from landing even with #87 fixed.
 	await page.evaluate(() =>
 		window.dispatchEvent(new Event('prismicPreviewEnd', { cancelable: true }))
 	);
 	expect(new URL((await next).url()).pathname).toBe('/about');
+	await page.waitForTimeout(1000);
+	expect(new URL(page.url()).pathname).toBe('/about');
+	expect(await scrollTop()).toBe(readingAt);
+	expect(errors).toEqual([]);
+});
+
+test('a link followed in a preview stays in the preview, and opens at the top', async ({
+	page,
+	context,
+	baseURL
+}) => {
+	test.setTimeout(60_000);
+	await context.addCookies([{ name: 'io.prismic.preview', value: '{}', url: baseURL! }]);
+	await page.goto('/preview/about', { waitUntil: 'domcontentloaded' });
+	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+	await page.waitForTimeout(1000); // The layout returns <main> to the top 400ms after a load.
+	const scrollTop = () => page.locator('main').evaluate((main) => main.scrollTop);
+	await page.locator('main').evaluate((main) => main.scrollTo({ top: 900, behavior: 'instant' }));
+	await expect.poll(scrollTop).toBeGreaterThan(300);
+	await page.locator('a[href="/office"]').first().dispatchEvent('click');
+	await expect.poll(() => new URL(page.url()).pathname).toBe('/preview/office');
+	await expect.poll(scrollTop).toBe(0);
 });

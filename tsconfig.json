@@ -2,9 +2,7 @@
 	// Kit 3 writes its generated config into node_modules as `$app/tsconfig`
 	// (kit 2: ./.svelte-kit/tsconfig.json) and no longer supplies `include`, so
 	// the list below is ours: what kit 2's generated include covered (src/,
-	// tests/ and vite.config.js) plus the config vite.config.js imports. Not
-	// "*": that would newly type-check tailwind.config.js, whose v3-only
-	// `safelist` Tailwind 4's Config type does not have.
+	// tests/ and vite.config.js) plus the config vite.config.js imports.
 	"extends": "$app/tsconfig",
 	"include": ["src", "tests", "vite.config.js", "sveltekit.config.js"],
 	"exclude": ["src/service-worker"],

@@ -25,6 +25,22 @@ describe('legacyRedirect', () => {
 		expect(legacyRedirect('/Fasken-Center.html')).toBe('/office');
 	});
 
+	it('matches a percent-encoded path, and is null for one that does not decode', () => {
+		expect(legacyRedirect('/industrial%2Dproperties.html')).toBe('/');
+		expect(legacyRedirect('/contact%2ehtml/')).toBe('/contact');
+		expect(legacyRedirect('/contact.html%')).toBeNull();
+	});
+
+	it("names no address of this site's own as an absolute URL, which could chain or loop", () => {
+		const own = /^(?:.+\.)?(?:erpfunds\.com|netlify\.app)$/;
+		const allowed = ['properties.erpfunds.com'];
+		const hosts = Object.values(LEGACY_PATHS)
+			.filter((target) => !target.startsWith('/'))
+			.map((target) => new URL(target).hostname);
+		expect(hosts).toContain('properties.erpfunds.com');
+		expect(hosts.filter((host) => own.test(host) && !allowed.includes(host))).toEqual([]);
+	});
+
 	it('leaves every path of this site alone, its targets included, so nothing loops', () => {
 		const own = [
 			'/',
