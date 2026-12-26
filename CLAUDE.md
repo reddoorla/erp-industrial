@@ -4,7 +4,8 @@ The marketing site for **ERP Industrials** (Energy Related Properties) — a
 SvelteKit 3 / Svelte 5 (runes) / Tailwind 4 / Prismic site deployed on Netlify,
 managed with pnpm. It is a full-screen slide site: three slices in
 `src/lib/slices/` (`Hero`, `RichText`, `FullScreenSlide` — the last dispatching
-to four variation components), plus a Vimeo hero and a Buildout listings map.
+to four variation components), plus a Vimeo hero and ERP's property map, an
+iframe of `properties.erpfunds.com/embed`.
 [README.md](README.md) covers the stack, the env vars and the contact-form
 pipeline in full.
 

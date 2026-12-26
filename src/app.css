@@ -2,6 +2,9 @@
 
 @config '../tailwind.config.js';
 
+/* ContentBox.svelte builds these from its `float` prop, so no source file spells them whole. */
+@source inline('{,sm:}justify-{start,center,end} text-{left,center,right}');
+
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
@@ -25,7 +28,7 @@
    Chromium the overflow lengthened the page and pushed the last slide up under the nav. */
 :root {
 	--footer-h: max(20dvh, 11.5rem);
-	/* Height of the homepage's Buildout map slide on md+. Where the screen is tall enough it is the
+	/* Height of the homepage's portfolio map slide on md+. Where the screen is tall enough it is the
 	   screen less the footer band, so the whole section and the footer share the last screen. It
 	   never drops below 44rem (a 488px widget): at 1280×720 the band left the map 360px tall, with
 	   the listings and map visibly cut off. On a shorter screen the slide is its own snap stop and
@@ -113,11 +116,6 @@ button,
 		font-size: 16px;
 		line-height: 24px;
 	}
-}
-
-.index-container,
-#buildout iframe {
-	height: 100% !important;
 }
 
 /* The footers' links (Footer.svelte, ContactFooter.svelte, SocialLinks.svelte). */

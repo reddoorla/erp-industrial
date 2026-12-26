@@ -1,11 +1,13 @@
 <script lang="ts">
+	// Not @prismicio/svelte/kit's own, which loads Prismic's v5 toolbar. That one ends a preview at
+	// once when the link that opened it carried no session, and ours are not known to carry one.
 	import PrismicPreview from '$lib/components/PrismicPreview.svelte';
 	import { page } from '$app/state';
 	import { siteOrigin } from '$lib/seo';
 	import { repositoryName } from '$lib/prismicio';
 	import '../app.css';
 
-	import { afterNavigate, goto, beforeNavigate } from '$app/navigation';
+	import { afterNavigate, goto, beforeNavigate, type NavigationTarget } from '$app/navigation';
 	import { fade } from '$lib/transitions';
 	import { onMount, type Snippet } from 'svelte';
 	import LandscapeModal from '$lib/components/LandscapeModal.svelte';
@@ -33,8 +35,18 @@
 	let navTimer: ReturnType<typeof setTimeout> | undefined;
 	let pendingUrl: string | undefined;
 
+	// An editor closing the Prismic toolbar: PrismicPreview goes from /preview/about to /about. It
+	// lets only its own first navigation out of the preview, so that one must not be cancelled and
+	// re-issued: the second is taken for a stray link and sent back to /preview/about.
+	let endingPreview = false;
+	const endsPreview = (from: NavigationTarget | null, to: NavigationTarget | null) =>
+		data.isPreviewSession &&
+		!!from?.params?.preview &&
+		(from.url.pathname.replace(/^\/preview(?=\/|$)/, '') || '/') === to?.url.pathname;
+
 	beforeNavigate(({ cancel, to, from, type }) => {
-		if (type === 'popstate') {
+		endingPreview = endsPreview(from, to);
+		if (type === 'popstate' || endingPreview) {
 			// Browser Back/Forward: let it proceed. Re-issuing it via goto() would
 			// push a NEW history entry instead of going back, trapping the user. Also
 			// cancel any in-flight deferred goto so a mid-fade Back isn't overridden by
@@ -66,9 +78,12 @@
 	});
 
 	afterNavigate(() => {
-		setTimeout(() => {
-			main?.scrollTo({ top: 0, behavior: 'instant' });
-		}, 400);
+		// The page an editor ends a preview on is the one they were reading: keep their place.
+		if (!endingPreview) {
+			setTimeout(() => {
+				main?.scrollTo({ top: 0, behavior: 'instant' });
+			}, 400);
+		}
 
 		setTimeout(() => {
 			isTransitioning = false;

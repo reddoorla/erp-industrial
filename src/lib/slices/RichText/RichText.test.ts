@@ -6,7 +6,7 @@ import type { RichTextSlice } from '../../../../prismicio-types';
 afterEach(() => cleanup());
 
 // A paragraph carrying two labelled spans: one `codespan`, one ordinary label.
-// @prismicio/svelte 2 hands a rich-text component its content as a `children`
+// @prismicio/svelte 2 and 3 hand a rich-text component its content as a `children`
 // snippet (1.x used a default slot), so these assert the labelled TEXT survives,
 // not only the wrapping element.
 function sliceWith(text: string, spans: { start: number; end: number; label: string }[]) {

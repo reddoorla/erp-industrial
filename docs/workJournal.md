@@ -634,3 +634,25 @@ Belief corrected: an earlier draft said the footer's "Contact" link could sit un
 Left alone: a swipe that starts within 400 ms of closing does nothing, because `<main>` is what scrolls and the layer is outside it.
 
 Usage: see ledger, session_013FT5PCuHdHerD1DV4koJiY.
+
+## 2026-12-26 — eight small issues from the fleet clean-up (`claude/issue-cleanup` → `staging`)
+
+Clears #80, #87, #91, #92, #111, #125, #141 and #145.
+
+**Ending a Prismic preview works (#87).** The layout's fade cancels each navigation and re-issues it 400 ms later. `PrismicPreview` lets only its own first navigation out of the preview, so the second was sent back to `/preview/about`. The layout now lets the first one through, and keeps `<main>` where the editor was reading.
+
+**A belief corrected on contact (#125).** The issue says a prerendered page that links to an old URL makes kit write a static page over the 301. On a real build it did not get that far: the hook reads `url.search`, kit forbids that while prerendering, and the whole build failed. The first unit test missed it because a plain `URL` has a readable `search`; the test's URL now throws as kit's does. With the read avoided, the static `buildout-map.html` does appear, and the `x-sveltekit-normalize` header stops it. Four "Availabilities" buttons in Prismic link to `/buildout-map`, so one content change could have hit this.
+
+**The dead safelist was not quite dead (#80).** Tailwind 4 ignores the `safelist` key, but it scans the config file as a source, so the names in it were generated anyway. Built CSS before and after: seven unused utilities are gone, none named in the source, the built pages or the published Prismic documents. `ContentBox` builds its alignment classes from a prop, so those are now `@source inline`; `text-right` was never generated before, and no page uses it today.
+
+**The contact dropdown (#141)** has `appearance: none` and a drawn arrow. Chromium, WebKit and Firefox now show the same dark box. Not checked on a real iPhone.
+
+**Left as it is:** `/contact.html/?u=1` still takes two hops (#111's nit). Kit answers the trailing slash with its own 308 before the hook runs; measured on the live site and on a production build. The query survives both.
+
+**What review found.** The first cut also replaced the local `PrismicPreview` with the package's own. That one loads Prismic's v5 toolbar, whose live script deletes the preview cookie on load when there is no `io.prismic.previewSession` cookie, and only a preview link with `session=` sets one. Nobody has checked whether this repository's links carry it, so the local copy (v4) is back. To revive the swap: open one real preview on a deploy preview first.
+
+I had also dropped the layout's check that a preview's end lands on the same page, because a mutation that removed it stayed green. The test was missing the case: `/preview/about` opened with no preview cookie, where `PrismicPreview` is not mounted and a followed link opened mid-page. The check is back and that case has a test.
+
+`staging` is held for the January launch (P1-142), so none of this reaches visitors before that promotion.
+
+Usage: see ledger, session_013FT5PDjQpnBBnJhJf9LcCB.

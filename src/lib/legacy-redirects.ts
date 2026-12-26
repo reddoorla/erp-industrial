@@ -35,10 +35,17 @@ export const LEGACY_PATHS: Record<string, string> = {
 
 /**
  * Where an old URL's path goes, or null for a path the old site never had. One trailing slash is
- * ignored, so `/buildout-map/` goes where `/buildout-map` does.
+ * ignored, so `/buildout-map/` goes where `/buildout-map` does, and so is percent-encoding
+ * (`/industrial%2Dproperties.html`).
  */
 export function legacyRedirect(pathname: string): string | null {
-	const path = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+	let path = pathname;
+	try {
+		path = decodeURIComponent(pathname);
+	} catch {
+		// Not valid percent-encoding, so not an old URL either.
+	}
+	if (path.length > 1 && path.endsWith('/')) path = path.slice(0, -1);
 	return LEGACY_PATHS[path.toLowerCase()] ?? null;
 }
 

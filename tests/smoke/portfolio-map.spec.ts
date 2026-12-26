@@ -45,7 +45,9 @@ function measure(page: Page) {
 		return {
 			section: box(section),
 			heading: box(section?.querySelector('h3') ?? null),
-			target: box(section?.querySelector('iframe') ?? null),
+			target: box(
+				section?.querySelector('iframe[src^="https://properties.erpfunds.com/"]') ?? null
+			),
 			footer: footer.getBoundingClientRect(),
 			logo: box(logo)!,
 			footerOverflow: deepest - footer.getBoundingClientRect().bottom
