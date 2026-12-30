@@ -57,8 +57,9 @@ placeholder: an absolute URL built from `page.url` must go through
   same for `gen slice-index`. Never `prismic push` or `prismic pull`: both
   delete to match.
 - **`src/routes/slice-simulator/`** is the Type Builder's slice preview page
-  (`SliceSimulator` from `@prismicio/svelte`). Nothing on this site restricts
-  framing (no CSP, no `X-Frame-Options`), so it stays prerendered.
+  (`SliceSimulator` from `@prismicio/svelte`). It is server-rendered
+  (`prerender = false`) so `src/hooks.server.ts` decides who may frame it:
+  Prismic does. Every other page is `X-Frame-Options: SAMEORIGIN`.
 - **Contact-form recipient routing is dashboard-side**, not in this repo. The
   form only posts `interest` to the central ingest; who receives it is
   configured in `@reddoorla/maintenance` Notify Routing.
