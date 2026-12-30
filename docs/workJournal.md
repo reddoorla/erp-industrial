@@ -656,3 +656,13 @@ I had also dropped the layout's check that a preview's end lands on the same pag
 `staging` is held for the January launch (P1-142), so none of this reaches visitors before that promotion.
 
 Usage: see ledger, session_013FT5PDjQpnBBnJhJf9LcCB.
+
+## 2026-12-30 — Maintenance tools 0.127.0, and a contact form that does not wait on a hung Prismic
+
+The confirmation email's wording is read from Prismic while a visitor's form is being sent. If Prismic accepted the connection and then went quiet, that read had no time limit, so the visitor waited until the function was killed (reddoorla/hedloc#88). `@reddoorla/maintenance` 0.127.0 gives each read a limit and falls back to its own wording. `reply-copy.ts` now also passes the package's abort signal to Prismic's client. Without that the limit frees the form but not the request: the client shares one in-flight request per URL, so a hung one would hold up later page loads as well.
+
+`reply-copy.test.ts` pins both reads passing the signal on. It fails on the old file, and dropping either argument fails one test.
+
+The prerendered pages are the same HTML before and after.
+
+Lands on `staging`. Production gets it at the operator's next staging → main promotion.
