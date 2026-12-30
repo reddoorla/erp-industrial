@@ -1,6 +1,7 @@
 import { building } from '$app/env';
 import type { Handle } from '@sveltejs/kit/hooks';
 
+import { setSecurityHeaders } from '$lib/security/headers';
 import { legacyLocation, legacyRedirect } from '$lib/legacy-redirects';
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -18,5 +19,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		if (building) headers.set('x-sveltekit-normalize', '1');
 		return new Response(null, { status: 301, headers });
 	}
-	return resolve(event);
+	const response = await resolve(event);
+	setSecurityHeaders(response.headers, event.route.id);
+	return response;
 };

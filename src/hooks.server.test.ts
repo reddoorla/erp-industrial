@@ -21,7 +21,9 @@ const request = (path: string) => {
 			}
 		});
 	}
-	return handle({ event: { url }, resolve } as unknown as Parameters<typeof handle>[0]);
+	return handle({ event: { url, route: { id: null } }, resolve } as unknown as Parameters<
+		typeof handle
+	>[0]);
 };
 
 beforeEach(() => {
